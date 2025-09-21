@@ -4,7 +4,9 @@ A native, cross-platform toolset for Path of Exile 2, built with Tauri (Rust + W
 
 ## Overview
 
-Exile Tools is a complete rewrite of trading and utility tools for Path of Exile 2, designed from the ground up to work perfectly on Linux (especially Wayland/tiling window managers) while maintaining excellent performance on Windows and macOS.
+Exile Tools is a complete rewrite of trading and utility tools for Path of Exile 2, designed from the ground up to work
+perfectly on Linux (especially Wayland/tiling window managers) while maintaining excellent performance on Windows and
+macOS.
 
 ### Key Features
 
@@ -62,16 +64,17 @@ exile-tools/
 
 ## Platform Support
 
-| Platform | Status | Notes |
-|----------|---------|-------|
+| Platform        | Status     | Notes                                |
+| --------------- | ---------- | ------------------------------------ |
 | Linux (Wayland) | ✅ Planned | Primary focus - Layer Shell overlays |
-| Linux (X11) | ✅ Planned | Full X11 support |
-| Windows 10/11 | ✅ Planned | Native Win32 overlays |
-| macOS | ✅ Planned | Native Cocoa overlays |
+| Linux (X11)     | ✅ Planned | Full X11 support                     |
+| Windows 10/11   | ✅ Planned | Native Win32 overlays                |
+| macOS           | ✅ Planned | Native Cocoa overlays                |
 
 ## Contributing
 
-This project is currently in initial development. Contribution guidelines will be available once the core architecture is established.
+This project is currently in initial development. Contribution guidelines will be available once the core architecture
+is established.
 
 ## License
 

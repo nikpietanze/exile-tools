@@ -1,0 +1,75 @@
+{
+    "$schema": "https://schema.tauri.app/config/2",
+    "productName": "exile-tools",
+    "version": "0.1.0",
+    "identifier": "com.exile-tools.app",
+    "build": {
+        "frontendDist": "../dist",
+        "devUrl": "http://localhost:1420",
+        "beforeDevCommand": "npm run dev",
+        "beforeBuildCommand": "npm run build"
+    },
+    "app": {
+        "windows": [
+            {
+                "title": "Exile Tools",
+                "width": 1200,
+                "height": 800,
+                "minWidth": 800,
+                "minHeight": 600,
+                "resizable": true,
+                "fullscreen": false,
+                "transparent": true,
+                "decorations": true,
+                "alwaysOnTop": false,
+                "skipTaskbar": false,
+                "center": true
+            }
+        ],
+        "security": {
+            "csp": null,
+            "devCsp": null
+        },
+        "macOSPrivateApi": true,
+        "withGlobalTauri": false
+    },
+    "bundle": {
+        "active": true,
+        "targets": "all",
+        "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+        "category": "Utility",
+        "shortDescription": "A native toolset for Path of Exile 2",
+        "longDescription": "Exile Tools provides native overlays, price checking, and utilities for Path of Exile 2 with perfect Linux support including Wayland.",
+        "externalBin": [],
+        "copyright": "",
+        "licenseFile": "",
+        "linux": {
+            "appimage": {
+                "bundleMediaFramework": false
+            },
+            "deb": {
+                "depends": []
+            }
+        },
+        "macOS": {
+            "minimumSystemVersion": "10.13"
+        },
+        "windows": {
+            "certificateThumbprint": null,
+            "digestAlgorithm": "sha256",
+            "timestampUrl": ""
+        }
+    },
+    "plugins": {
+        "log": {
+            "targets": [
+                {
+                    "target": "LogTarget::Stdout"
+                },
+                {
+                    "target": "LogTarget::Webview"
+                }
+            ]
+        }
+    }
+}

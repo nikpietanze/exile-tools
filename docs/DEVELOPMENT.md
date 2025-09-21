@@ -41,9 +41,9 @@ This is a Tauri application with a modern web frontend. The project uses:
 1. **Install Rust**: https://rustup.rs/
 2. **Install Node.js**: https://nodejs.org/ (18+ recommended)
 3. **Install Tauri CLI**:
-   ```bash
-   npm install -g @tauri-apps/cli
-   ```
+    ```bash
+    npm install -g @tauri-apps/cli
+    ```
 
 ### Daily Development
 
@@ -104,10 +104,10 @@ async fn parse_item_text(text: String) -> Result<ParsedItem, String> {
 
 ```typescript
 // src/utils/tauri.ts
-import { invoke } from '@tauri-apps/api/tauri'
+import { invoke } from "@tauri-apps/api/tauri";
 
 export async function parseItemText(text: string): Promise<ParsedItem> {
-    return await invoke('parse_item_text', { text })
+    return await invoke("parse_item_text", { text });
 }
 ```
 
@@ -117,17 +117,17 @@ Uses Pinia for Vue 3 state management:
 
 ```typescript
 // src/stores/items.ts
-import { defineStore } from 'pinia'
+import { defineStore } from "pinia";
 
-export const useItemStore = defineStore('items', () => {
-    const currentItem = ref<ParsedItem | null>(null)
-    
+export const useItemStore = defineStore("items", () => {
+    const currentItem = ref<ParsedItem | null>(null);
+
     const setCurrentItem = (item: ParsedItem) => {
-        currentItem.value = item
-    }
-    
-    return { currentItem, setCurrentItem }
-})
+        currentItem.value = item;
+    };
+
+    return { currentItem, setCurrentItem };
+});
 ```
 
 ## Platform-Specific Development
@@ -145,7 +145,7 @@ sudo apt install libgtk-layer-shell-dev
 
 # Test on different environments
 # - GNOME (Wayland)
-# - KDE (Wayland) 
+# - KDE (Wayland)
 # - Hyprland
 # - i3 (X11)
 ```
@@ -175,53 +175,64 @@ xcode-select --install
 ## Testing Strategy
 
 ### Unit Tests
+
 - **Rust**: Standard `cargo test`
 - **Frontend**: Vitest for Vue components
 
 ### Integration Tests
+
 - Tauri command testing
 - End-to-end overlay behavior
 
 ### Platform Testing
+
 - Automated CI/CD for all platforms
 - Manual testing on target systems
 
 ## Debugging
 
 ### Frontend Debugging
+
 - Use browser dev tools (Chromium engine)
 - Vue DevTools extension support
 
 ### Backend Debugging
+
 - Standard Rust debugging with `println!` or `dbg!`
 - Use `RUST_LOG=debug` for detailed logging
 
 ### Cross-Process Debugging
+
 - Tauri provides excellent debugging between frontend/backend
 - Use `console.log` in frontend, `println!` in backend
 
 ## Performance Considerations
 
 ### Bundle Size
+
 - Frontend assets are bundled and optimized
 - Rust binary is optimized for release builds
 
 ### Memory Usage
+
 - Target: <100MB total memory usage
 - Profile with system tools and Rust profilers
 
 ### Startup Time
+
 - Target: <3 seconds from launch to usable
 - Optimize critical path loading
 
 ## Common Issues
 
 ### Development Issues
+
 1. **Port conflicts**: Tauri dev server uses random ports
 2. **Rust compilation errors**: Check Rust version compatibility
 3. **Frontend hot reload**: Restart dev server if broken
 
 ### Platform Issues
+
 1. **Linux**: Permission issues with overlay/global shortcuts
 2. **Windows**: Antivirus false positives during development
 3. **macOS**: Code signing requirements for distribution
