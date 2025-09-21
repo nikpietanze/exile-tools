@@ -3,6 +3,7 @@ mod commands;
 mod config;
 mod error;
 mod http;
+mod logging;
 mod system;
 mod types;
 
@@ -12,24 +13,46 @@ use tauri::Manager;
 use crate::config::ConfigManager;
 use crate::clipboard::{ClipboardMonitor, ClipboardConfig};
 use crate::http::{HttpClient, HttpConfig, PoEApiClient};
+use crate::logging::{LoggingManager, LoggingConfig};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
-            // Initialize logging
-            if cfg!(debug_assertions) {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Debug)
-                        .build(),
-                )?;
-            } else {
-                app.handle().plugin(
-                    tauri_plugin_log::Builder::default()
-                        .level(log::LevelFilter::Info)
-                        .build(),
-                )?;
+            // Initialize enhanced logging system
+            let logging_config = LoggingConfig::default();
+            match LoggingManager::new(logging_config) {
+                Ok(mut logging_manager) => {
+                    // Initialize structured logging
+                    if let Err(e) = logging_manager.initialize() {
+                        eprintln!("Failed to initialize structured logging: {}", e);
+                        // Fall back to basic logging
+                        app.handle().plugin(
+                            tauri_plugin_log::Builder::default()
+                                .level(log::LevelFilter::Info)
+                                .build(),
+                        )?;
+                    } else {
+                        logging_manager.set_app_handle(app.handle().clone());
+                        app.manage(Arc::new(std::sync::RwLock::new(logging_manager)));
+                        
+                        // Also keep basic logging for compatibility
+                        app.handle().plugin(
+                            tauri_plugin_log::Builder::default()
+                                .level(log::LevelFilter::Info)
+                                .build(),
+                        )?;
+                    }
+                }
+                Err(e) => {
+                    eprintln!("Failed to create logging manager: {}", e);
+                    // Fall back to basic logging
+                    app.handle().plugin(
+                        tauri_plugin_log::Builder::default()
+                            .level(log::LevelFilter::Info)
+                            .build(),
+                    )?;
+                }
             }
 
             // Initialize config manager
@@ -136,6 +159,11 @@ pub fn run() {
             http::fetch_ninja_prices,
             http::search_trade,
             http::fetch_trade_listings,
+            logging::get_log_info,
+            logging::cleanup_old_logs,
+            logging::set_log_level,
+            logging::export_logs,
+            logging::open_log_directory,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
