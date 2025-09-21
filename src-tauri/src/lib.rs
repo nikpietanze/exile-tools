@@ -3,6 +3,7 @@ mod config;
 mod error;
 
 use std::sync::Mutex;
+use tauri::Manager;
 use crate::config::ConfigManager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

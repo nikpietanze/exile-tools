@@ -1,4 +1,4 @@
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State, Emitter};
 use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
@@ -65,7 +65,7 @@ pub async fn update_host_config(
     log::info!("Host config update requested: {:?}", config);
     
     // Emit event to notify frontend of config changes
-    app_handle.emit_all("config_changed", &config)
+    app_handle.emit("config_changed", &config)
         .map_err(|e| crate::error::ExileError::System(format!("Failed to emit event: {}", e)))?;
     
     Ok(())
@@ -102,20 +102,19 @@ pub async fn proxy_fetch(request: ProxyRequest) -> Result<ProxyResponse> {
         .user_agent("exile-tools/0.1.0")
         .build()?;
 
-    let mut req_builder = match request.options
+    let method = request.options
+        .as_ref()
         .and_then(|opts| opts.get("method"))
-        .and_then(|m| m.as_str())
-    {
+        .and_then(|m| m.as_str());
+
+    let mut req_builder = match method {
         Some("GET") | None => client.get(&request.url),
         Some("POST") => client.post(&request.url),
         Some("PUT") => client.put(&request.url),
         Some("DELETE") => client.delete(&request.url),
         Some(method) => {
             return Err(crate::error::ExileError::Network(
-                reqwest::Error::from(std::io::Error::new(
-                    std::io::ErrorKind::InvalidInput,
-                    format!("Unsupported HTTP method: {}", method),
-                ))
+                format!("Unsupported HTTP method: {}", method)
             ));
         }
     };

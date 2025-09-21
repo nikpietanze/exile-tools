@@ -6,13 +6,13 @@ pub enum ExileError {
     Config(String),
 
     #[error("IO error: {0}")]
-    Io(#[from] std::io::Error),
+    Io(String),
 
     #[error("JSON error: {0}")]
-    Json(#[from] serde_json::Error),
+    Json(String),
 
     #[error("Network error: {0}")]
-    Network(#[from] reqwest::Error),
+    Network(String),
 
     #[error("System error: {0}")]
     System(String),
@@ -21,9 +21,21 @@ pub enum ExileError {
     Parse(String),
 }
 
-impl From<ExileError> for tauri::InvokeError {
-    fn from(err: ExileError) -> Self {
-        tauri::InvokeError::from(err.to_string())
+impl From<std::io::Error> for ExileError {
+    fn from(err: std::io::Error) -> Self {
+        ExileError::Io(err.to_string())
+    }
+}
+
+impl From<serde_json::Error> for ExileError {
+    fn from(err: serde_json::Error) -> Self {
+        ExileError::Json(err.to_string())
+    }
+}
+
+impl From<reqwest::Error> for ExileError {
+    fn from(err: reqwest::Error) -> Self {
+        ExileError::Network(err.to_string())
     }
 }
 
