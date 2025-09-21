@@ -33,7 +33,7 @@ onMounted(async (): Promise<void> => {
 </template>
 
 <style>
-@import url("../style.css");
+@import url("./style.css");
 
 #app {
     height: 100vh;

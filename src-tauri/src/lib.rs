@@ -1,6 +1,8 @@
 mod commands;
 mod config;
 mod error;
+mod system;
+mod types;
 
 use std::sync::Mutex;
 use tauri::Manager;
@@ -31,6 +33,42 @@ pub fn run() {
             
             app.manage(Mutex::new(config_manager));
 
+            // Detect system capabilities
+            let system_info = system::SystemInfo::detect();
+            log::info!("System detection: Wayland={}, X11={}, DE={}", 
+                system_info.is_wayland, 
+                system_info.is_x11, 
+                system_info.desktop_environment
+            );
+
+            if system_info.requires_fallback_mode() {
+                log::warn!("Running in fallback mode due to Wayland/compositor limitations");
+            }
+
+            // Handle Wayland/X11 backend selection intelligently
+            if system_info.is_wayland && system_info.desktop_environment == "hyprland" {
+                // For Hyprland, prefer Wayland but set compatibility vars
+                if std::env::var("GDK_BACKEND").is_err() {
+                    // Set Wayland-specific environment variables for better compatibility
+                    std::env::set_var("WAYLAND_DISPLAY", std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-1".to_string()));
+                    std::env::set_var("QT_QPA_PLATFORM", "wayland");
+                    std::env::set_var("GDK_BACKEND", "wayland");
+                    
+                    // Fix common Hyprland graphics issues
+                    if std::env::var("WEBKIT_DISABLE_DMABUF_RENDERER").is_err() {
+                        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+                        log::info!("Disabled DMA-BUF renderer for better Hyprland compatibility");
+                    }
+                    
+                    log::info!("Running on Hyprland - using native Wayland backend");
+                }
+            } else if system_info.is_wayland && !system_info.can_use_overlay() {
+                // For other Wayland compositors, prefer X11 for better compatibility
+                std::env::set_var("GDK_BACKEND", "x11");
+                std::env::set_var("QT_QPA_PLATFORM", "xcb");
+                log::info!("Set X11 backend for better Wayland compositor compatibility");
+            }
+
             log::info!("Exile Tools backend initialized");
             Ok(())
         })
@@ -42,6 +80,8 @@ pub fn run() {
             commands::import_file,
             commands::proxy_fetch,
             commands::log_message,
+            system::get_system_detection,
+            system::can_use_overlay,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

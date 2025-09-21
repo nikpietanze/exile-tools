@@ -2,7 +2,8 @@ use tauri::{AppHandle, State, Emitter};
 use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
-use crate::config::{ConfigManager, HostState};
+use crate::config::ConfigManager;
+use crate::types::{HostState, SystemInfo};
 use crate::error::Result;
 
 // Global state for config manager
@@ -14,12 +15,7 @@ pub struct SaveConfigRequest {
     pub is_temporary: bool,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct SystemInfo {
-    pub platform: String,
-    pub version: String,
-    pub is_electron: bool,
-}
+// Remove duplicate SystemInfo - now using the one from types.rs
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ProxyRequest {

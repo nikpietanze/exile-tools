@@ -19,11 +19,13 @@
                 "minHeight": 600,
                 "resizable": true,
                 "fullscreen": false,
-                "transparent": true,
+                "transparent": false,
                 "decorations": true,
                 "alwaysOnTop": false,
                 "skipTaskbar": false,
-                "center": true
+                "center": true,
+                "shadow": false,
+                "titleBarStyle": "Visible"
             }
         ],
         "security": {
@@ -60,16 +62,5 @@
             "timestampUrl": ""
         }
     },
-    "plugins": {
-        "log": {
-            "targets": [
-                {
-                    "target": "LogTarget::Stdout"
-                },
-                {
-                    "target": "LogTarget::Webview"
-                }
-            ]
-        }
-    }
+    "plugins": {}
 }

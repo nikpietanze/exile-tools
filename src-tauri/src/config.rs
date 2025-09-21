@@ -2,23 +2,12 @@ use std::path::PathBuf;
 use std::fs;
 use serde::{Deserialize, Serialize};
 use crate::error::{ExileError, Result};
+use crate::types::{Config, HostState, UpdateInfo, UpdateState};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ConfigManager {
     config_dir: PathBuf,
     config_file: PathBuf,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct HostState {
-    pub version: String,
-    pub updater: UpdateInfo,
-    pub contents: Option<String>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct UpdateInfo {
-    pub state: String,
 }
 
 impl ConfigManager {
@@ -69,10 +58,27 @@ impl ConfigManager {
         Ok(HostState {
             version: env!("CARGO_PKG_VERSION").to_string(),
             updater: UpdateInfo {
-                state: "initial".to_string(),
+                state: UpdateState::Initial,
             },
             contents,
         })
+    }
+
+    pub fn load_typed_config(&self) -> Result<Config> {
+        match self.load_config()? {
+            Some(contents) => {
+                let config: Config = serde_json::from_str(&contents)?;
+                config.validate().map_err(|e| ExileError::Config(e))?;
+                Ok(config)
+            }
+            None => Ok(Config::default()),
+        }
+    }
+
+    pub fn save_typed_config(&self, config: &Config, is_temporary: bool) -> Result<()> {
+        config.validate().map_err(|e| ExileError::Config(e))?;
+        let contents = serde_json::to_string_pretty(config)?;
+        self.save_config(&contents, is_temporary)
     }
 
     pub fn backup_config(&self) -> Result<PathBuf> {
