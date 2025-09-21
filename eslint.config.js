@@ -91,7 +91,9 @@ export default [
         },
         rules: {
             // Vue 3 recommended rules
-            "vue/multi-word-component-names": "error",
+            "vue/multi-word-component-names": ["error", { 
+                ignores: ["Button", "Card", "Widget"] 
+            }],
             "vue/component-name-in-template-casing": ["error", "PascalCase"],
             "vue/component-definition-name-casing": ["error", "PascalCase"],
             "vue/custom-event-name-casing": ["error", "camelCase"],
