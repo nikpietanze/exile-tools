@@ -3,22 +3,23 @@ import { onMounted } from "vue";
 
 import { useConfigStore } from "@/stores/config";
 import { useWidgetStore } from "@/stores/widgets";
+import { useIPCStore } from "@/stores/ipc";
 import OverlayWindow from "@/components/overlay/OverlayWindow.vue";
 
 // Initialize stores
 const configStore = useConfigStore();
+const ipcStore = useIPCStore();
 
 // Initialize application
 onMounted(async (): Promise<void> => {
     try {
+        // Initialize IPC system first
+        await ipcStore.init();
+        
         // Initialize configuration system
         await configStore.initConfig();
-
-        // TODO: Initialize widget registry with default widgets
-        console.warn("TODO: Register default widgets");
-
-        // TODO: Set up backend communication
-        console.warn("TODO: Set up Tauri IPC events");
+        
+        console.warn("Application initialized successfully");
     } catch (error: unknown) {
         console.error("Failed to initialize application:", error);
     }

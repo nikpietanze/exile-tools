@@ -4,6 +4,7 @@ import { reactive, shallowRef, toRaw } from "vue";
 import isDeepEqual from "fast-deep-equal";
 
 import type { Widget } from "@/types/widgets";
+import { useIPCStore } from "@/stores/ipc";
 
 // Add missing dependency
 // TODO: Install fast-deep-equal
@@ -96,6 +97,7 @@ export const defaultConfig = (): Config => ({
 export const useConfigStore = defineStore("config", () => {
     const config = shallowRef<Config>(defaultConfig());
     const lastSavedConfig = shallowRef<Config | null>(null);
+    const ipcStore = useIPCStore();
 
     const updateConfig = (updates: Config): void => {
         config.value = reactive(JSON.parse(JSON.stringify(updates)));
@@ -117,24 +119,39 @@ export const useConfigStore = defineStore("config", () => {
         // Only save if config actually changed
         if (!isDeepEqual(rawConfig, lastSavedConfig.value)) {
             lastSavedConfig.value = JSON.parse(JSON.stringify(rawConfig));
-
-            // TODO: Replace with Tauri command
-            console.warn("TODO: Save config via Tauri command", {
-                contents: JSON.stringify(config.value),
-                isTemporary: opts?.isTemporary ?? false,
-            });
+            
+            // Save via Tauri IPC
+            await ipcStore.saveConfig(
+                JSON.stringify(config.value),
+                opts?.isTemporary ?? false,
+            );
         }
     };
 
     const initConfig = async (): Promise<void> => {
-        // TODO: Replace with Tauri event listeners
-        console.warn("TODO: Set up config change listeners");
+        // Set up config change listeners
+        await ipcStore.addEventListener<{ contents: string }>("config_changed", (e) => {
+            lastSavedConfig.value = JSON.parse(e.contents);
+            updateConfig(JSON.parse(e.contents));
+        });
 
-        // TODO: Replace with Tauri command to get config
-        console.warn("TODO: Load config from backend");
+        // Load config from backend
+        const contents = await ipcStore.getConfig();
+        if (!contents) {
+            updateConfig(defaultConfig());
+            return;
+        }
 
-        // For now, use default config
-        updateConfig(defaultConfig());
+        let loadedConfig: Config;
+        try {
+            loadedConfig = JSON.parse(contents);
+        } catch {
+            updateConfig(defaultConfig());
+            await saveConfig({ isTemporary: true });
+            return;
+        }
+
+        updateConfig(loadedConfig);
     };
 
     const getWidget = <T extends Widget>(type: string): T | undefined => {
