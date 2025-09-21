@@ -1,13 +1,18 @@
 use std::path::PathBuf;
 use std::fs;
+use std::time::SystemTime;
 use serde::{Deserialize, Serialize};
 use crate::error::{ExileError, Result};
-use crate::types::{Config, HostState, UpdateInfo, UpdateState};
+use crate::types::{Config, HostState, UpdateInfo, UpdateState, Widget, ZOrder, WantState};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ConfigManager {
     config_dir: PathBuf,
     config_file: PathBuf,
+    #[serde(skip)]
+    last_saved_config: Option<Config>,
+    #[serde(skip)]
+    last_save_time: Option<SystemTime>,
 }
 
 impl ConfigManager {
@@ -26,6 +31,8 @@ impl ConfigManager {
         Ok(Self {
             config_dir,
             config_file,
+            last_saved_config: None,
+            last_save_time: None,
         })
     }
 
@@ -75,10 +82,117 @@ impl ConfigManager {
         }
     }
 
-    pub fn save_typed_config(&self, config: &Config, is_temporary: bool) -> Result<()> {
+    pub fn save_typed_config(&mut self, config: &Config, is_temporary: bool) -> Result<()> {
         config.validate().map_err(|e| ExileError::Config(e))?;
+        
+        // Don't save while exclusive widget is showing
+        if config.widgets.iter().any(|w| {
+            matches!(w.wm_zorder, Some(ZOrder::Exclusive)) && w.wm_wants == WantState::Show
+        }) {
+            log::debug!("Skipping config save while exclusive widget is showing");
+            return Ok(());
+        }
+
+        // Only save if config actually changed
+        if let Some(ref last_config) = self.last_saved_config {
+            if last_config == config {
+                log::debug!("Config unchanged, skipping save");
+                return Ok(());
+            }
+        }
+
         let contents = serde_json::to_string_pretty(config)?;
-        self.save_config(&contents, is_temporary)
+        self.save_config(&contents, is_temporary)?;
+        
+        // Update tracking
+        self.last_saved_config = Some(config.clone());
+        self.last_save_time = Some(SystemTime::now());
+        
+        Ok(())
+    }
+
+    pub fn load_config_with_migration(&self) -> Result<Config> {
+        match self.load_config()? {
+            Some(contents) => {
+                let mut config: Config = serde_json::from_str(&contents)
+                    .map_err(|e| ExileError::Config(format!("Config parse error: {}", e)))?;
+
+                // Simple migration logic
+                if config.config_version < 27 {
+                    log::info!("Migrating config from version {} to 27", config.config_version);
+                    
+                    // Ensure default widget exists
+                    if config.widgets.is_empty() {
+                        config.widgets.push(Widget {
+                            wm_id: 1,
+                            wm_type: "widget-menu".to_string(),
+                            wm_title: "Main Menu".to_string(),
+                            wm_wants: WantState::Show,
+                            wm_zorder: Some(ZOrder::Number(1)),
+                            wm_flags: vec![],
+                        });
+                    }
+                    
+                    config.config_version = 27;
+                }
+                
+                config.validate().map_err(|e| ExileError::Config(e))?;
+                Ok(config)
+            }
+            None => {
+                log::info!("No config file found, using defaults");
+                Ok(Config::default())
+            }
+        }
+    }
+
+    pub fn validate_config_directory(&self) -> Result<()> {
+        if !self.config_dir.exists() {
+            fs::create_dir_all(&self.config_dir)?;
+        }
+
+        // Test write permission
+        let test_file = self.config_dir.join(".write_test");
+        fs::write(&test_file, "test")?;
+        fs::remove_file(&test_file)?;
+
+        Ok(())
+    }
+
+    pub fn create_backup(&self) -> Result<PathBuf> {
+        self.backup_config()
+    }
+
+    pub fn get_config_size(&self) -> Result<u64> {
+        if !self.config_file.exists() {
+            return Ok(0);
+        }
+        
+        let metadata = fs::metadata(&self.config_file)?;
+        Ok(metadata.len())
+    }
+
+    pub fn is_config_externally_modified(&self) -> Result<bool> {
+        if !self.config_file.exists() {
+            return Ok(false);
+        }
+
+        let metadata = fs::metadata(&self.config_file)?;
+        let file_modified = metadata.modified()?;
+        
+        match self.last_save_time {
+            Some(last_save) => Ok(file_modified > last_save),
+            None => Ok(true),
+        }
+    }
+
+    pub fn can_save_now(&self) -> bool {
+        match self.last_save_time {
+            Some(last_time) => {
+                last_time.elapsed().map_or(true, |elapsed| elapsed.as_millis() >= 100)
+            }
+            None => true,
+        }
     }
 
     pub fn backup_config(&self) -> Result<PathBuf> {

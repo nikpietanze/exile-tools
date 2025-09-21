@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 use crate::config::ConfigManager;
-use crate::types::{HostState, SystemInfo};
+use crate::types::{HostState, SystemInfo, Config};
 use crate::error::Result;
 
 // Global state for config manager
@@ -41,6 +41,68 @@ pub struct ImportFileRequest {
 pub async fn get_config(config_state: State<'_, ConfigState>) -> Result<HostState> {
     let config_manager = config_state.lock().unwrap();
     config_manager.get_host_state()
+}
+
+#[tauri::command]
+pub async fn get_typed_config(config_state: State<'_, ConfigState>) -> Result<Config> {
+    let config_manager = config_state.lock().unwrap();
+    config_manager.load_config_with_migration()
+}
+
+#[tauri::command]
+pub async fn save_typed_config(
+    config: Config,
+    config_state: State<'_, ConfigState>,
+    app_handle: AppHandle,
+) -> Result<()> {
+    let mut config_manager = config_state.lock().unwrap();
+    
+    // Save the config
+    config_manager.save_typed_config(&config, false)?;
+    
+    // Emit config changed event
+    app_handle.emit("config_changed", &config)
+        .map_err(|e| crate::error::ExileError::System(format!("Failed to emit config_changed event: {}", e)))?;
+    
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn validate_config_directory(config_state: State<'_, ConfigState>) -> Result<()> {
+    let config_manager = config_state.lock().unwrap();
+    config_manager.validate_config_directory()
+}
+
+#[tauri::command]
+pub async fn backup_config(config_state: State<'_, ConfigState>) -> Result<String> {
+    let config_manager = config_state.lock().unwrap();
+    let backup_path = config_manager.create_backup()?;
+    Ok(backup_path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub async fn get_config_info(config_state: State<'_, ConfigState>) -> Result<ConfigInfo> {
+    let config_manager = config_state.lock().unwrap();
+    
+    let size = config_manager.get_config_size()?;
+    let externally_modified = config_manager.is_config_externally_modified()?;
+    let can_save = config_manager.can_save_now();
+    let config_path = config_manager.get_config_path().to_string_lossy().to_string();
+    
+    Ok(ConfigInfo {
+        file_path: config_path,
+        file_size_bytes: size,
+        externally_modified,
+        can_save_now: can_save,
+    })
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ConfigInfo {
+    pub file_path: String,
+    pub file_size_bytes: u64,
+    pub externally_modified: bool,
+    pub can_save_now: bool,
 }
 
 #[tauri::command]

@@ -74,7 +74,12 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_config,
+            commands::get_typed_config,
             commands::save_config,
+            commands::save_typed_config,
+            commands::validate_config_directory,
+            commands::backup_config,
+            commands::get_config_info,
             commands::update_host_config,
             commands::get_system_info,
             commands::import_file,
