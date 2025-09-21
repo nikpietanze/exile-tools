@@ -1,12 +1,15 @@
+mod clipboard;
 mod commands;
 mod config;
 mod error;
 mod system;
 mod types;
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+use parking_lot::RwLock;
 use tauri::Manager;
 use crate::config::ConfigManager;
+use crate::clipboard::{ClipboardMonitor, ClipboardConfig};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -32,6 +35,21 @@ pub fn run() {
                 .map_err(|e| format!("Failed to initialize config manager: {}", e))?;
             
             app.manage(Mutex::new(config_manager));
+
+            // Initialize clipboard monitor
+            let clipboard_config = ClipboardConfig::default();
+            match ClipboardMonitor::new(clipboard_config) {
+                Ok(mut monitor) => {
+                    monitor.set_app_handle(app.handle().clone());
+                    app.manage(Arc::new(RwLock::new(Some(monitor))));
+                    log::info!("Clipboard monitor initialized");
+                }
+                Err(e) => {
+                    log::error!("Failed to initialize clipboard monitor: {}", e);
+                    // Initialize with None to prevent crashes
+                    app.manage(Arc::new(RwLock::new(None::<ClipboardMonitor>)));
+                }
+            }
 
             // Detect system capabilities
             let system_info = system::SystemInfo::detect();
@@ -87,6 +105,10 @@ pub fn run() {
             commands::log_message,
             system::get_system_detection,
             system::can_use_overlay,
+            clipboard::start_clipboard_monitoring,
+            clipboard::stop_clipboard_monitoring,
+            clipboard::get_clipboard_status,
+            clipboard::restore_clipboard,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
