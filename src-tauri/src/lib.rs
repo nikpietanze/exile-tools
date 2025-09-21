@@ -2,6 +2,7 @@ mod clipboard;
 mod commands;
 mod config;
 mod error;
+mod http;
 mod system;
 mod types;
 
@@ -10,6 +11,7 @@ use parking_lot::RwLock;
 use tauri::Manager;
 use crate::config::ConfigManager;
 use crate::clipboard::{ClipboardMonitor, ClipboardConfig};
+use crate::http::{HttpClient, HttpConfig, PoEApiClient};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -48,6 +50,23 @@ pub fn run() {
                     log::error!("Failed to initialize clipboard monitor: {}", e);
                     // Initialize with None to prevent crashes
                     app.manage(Arc::new(RwLock::new(None::<ClipboardMonitor>)));
+                }
+            }
+
+            // Initialize HTTP client
+            let http_config = HttpConfig::default();
+            match HttpClient::new(http_config) {
+                Ok(http_client) => {
+                    let http_client_arc = Arc::new(http_client);
+                    let poe_api_client = Arc::new(PoEApiClient::new(Arc::clone(&http_client_arc)));
+                    
+                    app.manage(http_client_arc);
+                    app.manage(poe_api_client);
+                    log::info!("HTTP client and PoE API client initialized");
+                }
+                Err(e) => {
+                    log::error!("Failed to initialize HTTP client: {}", e);
+                    return Err(format!("HTTP client initialization failed: {}", e).into());
                 }
             }
 
@@ -109,6 +128,14 @@ pub fn run() {
             clipboard::stop_clipboard_monitoring,
             clipboard::get_clipboard_status,
             clipboard::restore_clipboard,
+            http::http_get,
+            http::http_post_json,
+            http::get_cache_stats,
+            http::cleanup_http_cache,
+            http::get_rate_limit_status,
+            http::fetch_ninja_prices,
+            http::search_trade,
+            http::fetch_trade_listings,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
